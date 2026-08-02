@@ -17,9 +17,9 @@ export type ScheduleEntry = {
 export const WEEKLY_SCHEDULE: ScheduleEntry[] = [
   { dow: 1, day: "Monday", plan: "Lower A: squat strength", templateId: 1, kind: "lift" },
   { dow: 2, day: "Tuesday", plan: "Upper A: bench/row strength", templateId: 2, kind: "lift" },
-  { dow: 3, day: "Wednesday", plan: "Hiking prep / cardio", templateId: null, kind: "cardio" },
+  { dow: 3, day: "Wednesday", plan: "Hiking prep / cardio (ruck preferred)", templateId: null, kind: "cardio" },
   { dow: 4, day: "Thursday", plan: "Lower B: hinge + unilateral legs + knees", templateId: 3, kind: "lift" },
-  { dow: 5, day: "Friday", plan: "Upper B: shoulders/back/arms/carries", templateId: 4, kind: "lift" },
+  { dow: 5, day: "Friday", plan: "Upper B: shoulders/back/arms/erectors", templateId: 4, kind: "lift" },
   { dow: 6, day: "Saturday", plan: "Optional long walk, easy hike, sport, or rest", templateId: null, kind: "cardio" },
   { dow: 0, day: "Sunday", plan: "Rest + calf mobility", templateId: null, kind: "rest" },
 ];

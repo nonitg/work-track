@@ -7,6 +7,7 @@ import { WEEKLY_SCHEDULE } from "@/lib/schedule";
 export const dynamic = "force-dynamic";
 
 const CARDIO_OPTIONS = [
+  { name: "Weighted ruck (backpack)", time: "30–60 min" },
   { name: "Incline treadmill walk", time: "30–60 min" },
   { name: "Stair machine", time: "20–40 min" },
   { name: "Outdoor hill walk", time: "30–75 min" },
@@ -22,7 +23,7 @@ const DAILY_MOBILITY = [
 ];
 
 const PROTEIN_TARGETS = [
-  { meal: "Breakfast", goal: "25–35 g" },
+  { meal: "Breakfast", goal: "30–40 g" },
   { meal: "Lunch", goal: "30–40 g" },
   { meal: "Dinner", goal: "30–40 g" },
   { meal: "Snack/shake", goal: "20–30 g" },
@@ -40,7 +41,7 @@ const PRIORITIES = [
   "Daily calf mobility",
   "Sleep 8–9 hours",
   "Complete 4 gym workouts/week",
-  "Hit 100+ g protein/day",
+  "Hit 115+ g protein/day",
   "Eat enough to slowly gain weight",
   "Do Wednesday hiking prep/cardio",
 ];
@@ -131,6 +132,11 @@ export default function PlanPage() {
         <p className="mt-3 text-xs text-zinc-500">
           Moderate. Finish worked, not destroyed. Builds hiking stamina, feet, calves, knees, general conditioning.
         </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          Prefer the ruck — it&apos;s the closest thing to carrying a loaded backpack all day. Start around 5 kg
+          and add 2.5 kg every 2–3 weeks. Use a hip belt and sternum strap so the load sits on the hips, not
+          the traps.
+        </p>
       </Card>
 
       <Card>
@@ -159,7 +165,7 @@ export default function PlanPage() {
         <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
           Target <strong>2,650–2,850 kcal/day</strong>. No perfect tracking needed — this is the ballpark.
         </p>
-        <p className="mt-3 text-sm font-medium">Protein: 100–125 g/day</p>
+        <p className="mt-3 text-sm font-medium">Protein: 115–130 g/day</p>
         <table className="mt-2 w-full text-sm">
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {PROTEIN_TARGETS.map((p) => (
@@ -327,9 +333,15 @@ function MealColumn({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+// Derived from the schedule rather than a hardcoded id list, so adding a lifting
+// day to WEEKLY_SCHEDULE is enough to make it render here.
+const LIFTING_TEMPLATE_IDS = WEEKLY_SCHEDULE.filter((d) => d.kind === "lift")
+  .map((d) => d.templateId)
+  .filter((id): id is number => id !== null);
+
 async function TemplatesSection() {
   const templates = await getTemplates();
-  const lifting = templates.filter((t) => [1, 2, 3, 4].includes(t.id));
+  const lifting = templates.filter((t) => LIFTING_TEMPLATE_IDS.includes(t.id));
   const detailed = await Promise.all(lifting.map((t) => getTemplateWithItems(t.id)));
   return (
     <>
