@@ -14,6 +14,13 @@ const CARDIO_OPTIONS = [
   { name: "Easy hike", time: "45–90 min" },
 ];
 
+const SPORT_OPTIONS = [
+  { name: "Badminton", time: "60–90 min" },
+  { name: "Pickleball", time: "60–90 min" },
+  { name: "Pickup basketball", time: "45–90 min" },
+  { name: "Fallback — sprints + agility", time: "30 min" },
+];
+
 const DAILY_MOBILITY = [
   { name: "Knee-to-wall ankle rocks", dose: "2 × 10–15/side" },
   { name: "Straight-knee calf stretch", dose: "2 × 45–60 sec/side" },
@@ -31,6 +38,9 @@ const PROTEIN_TARGETS = [
 
 const ADJUSTMENTS = [
   { result: "Weight not increasing", change: "Add one daily snack" },
+  { result: "Weight flat 2 weeks running", change: "Add ~200 kcal/day" },
+  { result: "Lifts stalling and weight flat", change: "Food problem, not training. Eat more — do not add sets" },
+  { result: "Heavy sport week", change: "Eat more that week, not less" },
   { result: "Weight increasing 0.15–0.3 kg/week", change: "Keep going" },
   { result: "Weight increasing > 0.5 kg/week", change: "Remove one carb/fat serving" },
   { result: "Lifts improving and weight slowly rising", change: "Perfect" },
@@ -40,10 +50,12 @@ const ADJUSTMENTS = [
 const PRIORITIES = [
   "Daily calf mobility",
   "Sleep 8–9 hours",
-  "Complete 4 gym workouts/week",
+  "Complete the 4 hard gym days (Mon, Tue, Thu, Fri)",
   "Hit 115+ g protein/day",
-  "Eat enough to slowly gain weight",
-  "Do Wednesday hiking prep/cardio",
+  "Eat enough to slowly gain weight — sport burns more than you think",
+  "Do the Wednesday ruck",
+  "Play sport",
+  "Wednesday accessory work — first thing to drop",
 ];
 
 export default function PlanPage() {
@@ -80,7 +92,8 @@ export default function PlanPage() {
           </tbody>
         </table>
         <p className="mt-3 text-xs text-zinc-500">
-          4 lifting days, 1 conditioning day, enough recovery.
+          4 hard lifting days, 1 light accessory day, sport on top. Sunday is the only full rest day —
+          which is why Wednesday has to stay light.
         </p>
       </Card>
 
@@ -107,6 +120,14 @@ export default function PlanPage() {
           </li>
           <li className="flex gap-2">
             <Bullet />
+            <span>
+              <strong>Lower days only — plyo block, 8–10 min</strong>: pogo hops 3 × 20, broad jump 3 × 3,
+              lateral bound 3 × 5/side. Before the main lift, while legs are fresh. Land quiet; stop when
+              landings get sloppy.
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <Bullet />
             <span>Do not jump straight into heavy sets cold.</span>
           </li>
         </ul>
@@ -117,8 +138,11 @@ export default function PlanPage() {
       </Suspense>
 
       <Card>
-        <CardTitle>Wednesday — hiking prep / cardio</CardTitle>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Choose one:</p>
+        <CardTitle>Wednesday — ruck, then accessory work</CardTitle>
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+          Ruck first, arms after. If the day gets short, the ruck is the part that stays — it is why
+          Wednesday exists. Choose one:
+        </p>
         <table className="mt-2 w-full text-sm">
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {CARDIO_OPTIONS.map((c) => (
@@ -130,12 +154,52 @@ export default function PlanPage() {
           </tbody>
         </table>
         <p className="mt-3 text-xs text-zinc-500">
-          Moderate. Finish worked, not destroyed. Builds hiking stamina, feet, calves, knees, general conditioning.
+          40–50 min, moderate. Finish worked, not destroyed. Builds hiking stamina, feet, calves, knees,
+          general conditioning.
         </p>
         <p className="mt-2 text-xs text-zinc-500">
-          Prefer the ruck — it&apos;s the closest thing to carrying a loaded backpack all day. Start around 5 kg
-          and add 2.5 kg every 2–3 weeks. Use a hip belt and sternum strap so the load sits on the hips, not
-          the traps.
+          Prefer the ruck — it&apos;s the closest thing to carrying a loaded backpack all day. Start at
+          6–8 kg and add 1 kg every 2 weeks up to about 12 kg. Use a hip belt and sternum strap so the load
+          sits on the hips, not the traps.
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          Pick a route with real descents. Downhill walking under load is the eccentric quality step-downs
+          train for, and it&apos;s what wrecks untrained legs on a long hike.
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          The accessory session is all isolation and supersets — about 35 min, low systemic fatigue. If it
+          ever leaves you too beaten up for Thursday&apos;s deadlift, cut sets, not the ruck.
+        </p>
+      </Card>
+
+      <Card>
+        <CardTitle>Sport</CardTitle>
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+          This replaces the old structured sprint session — sport is better agility work and you&apos;ll
+          actually do it.
+        </p>
+        <table className="mt-2 w-full text-sm">
+          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {SPORT_OPTIONS.map((s) => (
+              <tr key={s.name}>
+                <td className="py-2 pr-3">{s.name}</td>
+                <td className="py-2 text-right tabular-nums text-zinc-500">{s.time}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-zinc-500">
+          <strong>Best days: Tuesday, Friday, Saturday.</strong> Those follow upper-body sessions, so legs
+          are fresh.
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          <strong>Avoid jumping sport the day after Lower B.</strong> Bulgarian split squats and step-downs
+          are heavy loaded eccentrics; landing control is worst 12–24 h later and it doesn&apos;t feel bad
+          at the time. Badminton and pickleball are fine — basketball is the one to move.
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          Overhead racket sport is why face pulls, rear-delt flys and reverse wrist curls stay in the plan.
+          They are shoulder and elbow insurance, not vanity work.
         </p>
       </Card>
 
@@ -163,7 +227,13 @@ export default function PlanPage() {
       <Card>
         <CardTitle>Diet — lean bulk</CardTitle>
         <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
-          Target <strong>2,650–2,850 kcal/day</strong>. No perfect tracking needed — this is the ballpark.
+          Target <strong>3,150–3,350 kcal/day</strong>. No perfect tracking needed — this is the ballpark.
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
+          Raised twice: first from 2,650–2,850 to cover the ruck, then again to cover sport. Badminton,
+          pickleball and pickup ball run 400–600 kcal a session, so three sessions is ~1,500 kcal/week that
+          the old number ignored. The lean-bulk surplus is only ~250 kcal/day — sport eats all of it. Skip
+          the extra food and the bulk stalls while everything <em>feels</em> fine.
         </p>
         <p className="mt-3 text-sm font-medium">Protein: 115–130 g/day</p>
         <table className="mt-2 w-full text-sm">
