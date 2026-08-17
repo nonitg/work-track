@@ -2,6 +2,11 @@
 // Each calendar day maps to one scheduled template (or none for rest/cardio
 // days). Both the Plan page and the home "Today's workout" card read from here
 // so the day → workout mapping can never drift between them.
+//
+// Wednesday is deliberately "lift" even though it also carries the ruck: the
+// accessory template is the part that needs logging, and the ruck is described
+// on the Plan page. `kind` drives which template ids the Plan page renders, so
+// marking it "cardio" would hide the workout entirely.
 
 export type ScheduleKind = "lift" | "cardio" | "rest";
 
@@ -17,10 +22,10 @@ export type ScheduleEntry = {
 export const WEEKLY_SCHEDULE: ScheduleEntry[] = [
   { dow: 1, day: "Monday", plan: "Lower A: squat strength", templateId: 1, kind: "lift" },
   { dow: 2, day: "Tuesday", plan: "Upper A: bench/row strength", templateId: 2, kind: "lift" },
-  { dow: 3, day: "Wednesday", plan: "Hiking prep / cardio (ruck preferred)", templateId: null, kind: "cardio" },
+  { dow: 3, day: "Wednesday", plan: "Ruck + Accessory: arms, delts, forearms", templateId: 5, kind: "lift" },
   { dow: 4, day: "Thursday", plan: "Lower B: hinge + unilateral legs + knees", templateId: 3, kind: "lift" },
-  { dow: 5, day: "Friday", plan: "Upper B: shoulders/back/arms/erectors", templateId: 4, kind: "lift" },
-  { dow: 6, day: "Saturday", plan: "Optional long walk, easy hike, sport, or rest", templateId: null, kind: "cardio" },
+  { dow: 5, day: "Friday", plan: "Upper B: shoulders/back/erectors", templateId: 4, kind: "lift" },
+  { dow: 6, day: "Saturday", plan: "Sport — badminton, pickleball, pickup ball", templateId: null, kind: "cardio" },
   { dow: 0, day: "Sunday", plan: "Rest + calf mobility", templateId: null, kind: "rest" },
 ];
 
