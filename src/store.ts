@@ -9,6 +9,7 @@ type SyncStatus = { kind: "idle" | "saving" } | { kind: "waiting" | "failed"; me
 
 const BASE_KEY = "work-track.v1.base";
 const OUTBOX_KEY = "work-track.v1.outbox";
+const STAMP_KEY = "work-track.v1.stamp";
 const RETRY_MS = 15_000;
 const TIMEOUT_MS = 20_000;
 
@@ -30,11 +31,11 @@ export const today = signal(trainingDay(new Date()));
 
 let running = false;
 let retry: ReturnType<typeof setTimeout> | undefined;
-let lastStamp = 0;
 
 function nextStamp(): number {
-  lastStamp = Math.max(Date.now(), lastStamp + 1);
-  return lastStamp;
+  const stamp = Math.max(Date.now(), (read<number>(STAMP_KEY) ?? 0) + 1);
+  localStorage.setItem(STAMP_KEY, String(stamp));
+  return stamp;
 }
 
 function readFromPhone() {
@@ -74,6 +75,7 @@ function accept(sent: Outbox, refused: string[], next: State) {
 
 async function syncOnce(): Promise<boolean> {
   const sent = readOutbox();
+  const before = localStorage.getItem(BASE_KEY);
   const response = await push(Object.values(sent));
   if (response.status === 401) {
     signedOut.value = true;
@@ -84,6 +86,7 @@ async function syncOnce(): Promise<boolean> {
     throw new Error(body?.message ?? `The server answered with status ${response.status}.`);
   }
   signedOut.value = false;
+  if (localStorage.getItem(BASE_KEY) !== before) return true;
   const refused = body.rejected.map(({ index }) => Object.keys(sent)[index]!);
   accept(sent, refused, body.state);
   const problem = body.rejected[0];

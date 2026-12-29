@@ -6,7 +6,7 @@ import { ExercisePicker } from "./exercise-picker";
 import { formatSet, formatSets, formatTarget, plural } from "./format";
 import type { Day, SetEntry, State, Template } from "./model";
 import { startRest } from "./rest";
-import { SetSlab, useDraft } from "./set-slab";
+import { clearDraft, SetSlab, useDraft } from "./set-slab";
 import { Slab, type Tone } from "./slab";
 import { commit, state, today } from "./store";
 import {
@@ -309,6 +309,7 @@ export function Train({ date }: { date: string }) {
 
   function saveSets(row: Row, sets: SetEntry[]) {
     commit({ kind: "sets", date, template: plan, exercise: row.exercise.id, sets });
+    if (editing != null) clearDraft();
     setEditing(null);
     setUndo({ row });
   }

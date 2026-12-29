@@ -3,7 +3,7 @@ import { formatNumber } from "./format";
 import type { SetEntry } from "./model";
 import { RestClock } from "./rest";
 import { read } from "./store";
-import { Fields, Slab, SlabButton, type Field, type Tone } from "./slab";
+import { Fields, once, Slab, SlabButton, type Field, type Tone } from "./slab";
 import type { Row } from "./training";
 
 type Draft = { slot: string; entry: SetEntry };
@@ -66,11 +66,11 @@ export function SetSlab({ row, tone, index, editing, entry, onDraft, onLog, onDe
           <span>{heading}</span>
         </p>
         {editing ? (
-          <button class="quiet" onClick={onCancel}>Cancel</button>
+          <button class="quiet" onClick={once(onCancel)}>Cancel</button>
         ) : (
           <div class="slab-side">
             <RestClock />
-            {onUndo && <button class="quiet" onClick={onUndo}>Undo</button>}
+            {onUndo && <button class="quiet" onClick={once(onUndo)}>Undo</button>}
           </div>
         )}
       </div>
@@ -104,6 +104,11 @@ export function SetSlab({ row, tone, index, editing, entry, onDraft, onLog, onDe
 }
 
 const draft = signal(read<Draft>(DRAFT_KEY));
+
+export function clearDraft() {
+  draft.value = null;
+  localStorage.removeItem(DRAFT_KEY);
+}
 
 export function useDraft(slot: string, initial: SetEntry): [SetEntry, (entry: SetEntry) => void] {
   const entry = draft.value?.slot === slot ? draft.value.entry : initial;

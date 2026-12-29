@@ -41,6 +41,7 @@ Merging to `main` deploys. Apply new migrations to Supabase before merging.
 
 ## Good to know
 
+- On a Mac, iPhone tests cannot click while the display sleeps. Run them with `caffeinate -d npm run e2e`.
 - `workout_sets.weight_kg` holds **pounds**. Only `body_weight.weight_kg` is kilograms. The app calls the first one `lb`.
 - Changing the shape of the state returned by `public.sync` needs a new version in the storage keys in `src/store.ts`.
 - `template_items` is unique on `(template_id, position)`. Shift rows out of the way before reordering.

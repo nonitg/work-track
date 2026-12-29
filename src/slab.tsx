@@ -28,18 +28,21 @@ export function Slab({ tone, label, children }: { tone: Tone; label: string; chi
   );
 }
 
+export function once(onClick: () => void) {
+  return () => {
+    if (performance.now() < settledAt) return;
+    settledAt = performance.now() + SETTLE_MS;
+    onClick();
+  };
+}
+
 export function SlabButton({ strong, disabled, onClick, children }: {
   strong?: boolean;
   disabled?: boolean;
   onClick: () => void;
   children: ComponentChildren;
 }) {
-  function tap() {
-    if (performance.now() < settledAt) return;
-    settledAt = performance.now() + SETTLE_MS;
-    onClick();
-  }
-  return <button class={strong ? "button strong" : "button"} disabled={disabled} onClick={tap}>{children}</button>;
+  return <button class={strong ? "button strong" : "button"} disabled={disabled} onClick={once(onClick)}>{children}</button>;
 }
 
 function press(text: string, key: string, max: number): string {

@@ -69,3 +69,16 @@ test("a change the server refuses stays on the phone and blocks signing out", as
   expect(await tab.signOut()).toBe("1 change not synced yet. Signing out now would lose them.");
   expect(saved.size).toBeGreaterThan(0);
 });
+
+test("a clock that jumps back does not make a new set look old", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(9_000_000);
+  const before = await openTab();
+  before.commit(squat(8));
+  await vi.waitFor(() => expect(before.pending.value).toBe(0));
+  vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+  const after = await openTab();
+  after.commit(squat(8, 8));
+  await vi.waitFor(() => expect(after.pending.value).toBe(0));
+  vi.restoreAllMocks();
+  expect(after.state.value!.days[0]!.lifts[0]!.sets).toHaveLength(2);
+});

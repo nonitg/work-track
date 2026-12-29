@@ -61,7 +61,7 @@ test("undo, edit and delete correct a mistake", async ({ page }) => {
   await openLift(page, "Barbell bench press");
   await typeWeight(page, "100");
   await tapSlab(page, "Log all 3");
-  await slab(page).getByRole("button", { name: "Undo" }).click();
+  await tapSlab(page, "Undo");
   await expect(slab(page)).toContainText("Set 1 of 3");
 
   await typeWeight(page, "100");
@@ -96,6 +96,25 @@ test("a cancelled edit and a half-typed number are forgotten", async ({ page }) 
   await slab(page).getByRole("button", { name: "9", exact: true }).click();
   await openLift(page, "Leg press");
   await expect(slab(page).getByRole("button", { name: "More weight" })).toBeVisible();
+});
+
+test("leaving an edit never touches another set", async ({ page }) => {
+  await useWorkout(page, "Full Body A");
+  await openLift(page, "Barbell bench press");
+  for (const [weight, set] of [["150", 1], ["155", 2], ["160", 3]] as const) {
+    await typeWeight(page, weight);
+    await tapSlab(page, `Log set ${set}`);
+  }
+  await openLift(page, "Barbell bench press");
+  await page.getByRole("button", { name: /^Edit set 3, 160/ }).click();
+  await slab(page).getByRole("button", { name: "Cancel" }).dblclick();
+  await expect(page.getByRole("button", { name: /^Edit set 3, 160/ })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: /^Edit set 2, 155/ }).click();
+  await slab(page).getByRole("button", { name: "More weight" }).click();
+  await tapSlab(page, "Delete set");
+  await page.getByRole("button", { name: /^Edit set 2/ }).click();
+  await expect(page.getByRole("button", { name: /^Edit set 2, 160/ })).toBeVisible();
 });
 
 test("a dialled-in weight survives leaving and reloading", async ({ page }) => {
