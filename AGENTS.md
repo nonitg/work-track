@@ -1,5 +1,7 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+Read `README.md` first. It covers the architecture, the sync model and the data traps.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+- No code comments. Put lasting knowledge in the README and enforce rules with types, constraints or tests.
+- Keep the app instant: every interaction updates local state first and never waits for the network.
+- Every change sent to the server must be safe to repeat.
+- This repository is public. Never commit real training data, body data or secrets.
+- Before pushing, run `npm run check`.

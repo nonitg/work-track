@@ -1,36 +1,29 @@
 {
   "name": "work-track",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite build && vite preview --port 4173",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "check": "npm run build && npm test && npm run e2e"
   },
   "dependencies": {
-    "@ducanh2912/next-pwa": "^10.2.9",
-    "@supabase/supabase-js": "^2.106.1",
-    "@tanstack/react-query": "^5.100.13",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.2.1",
-    "lucide-react": "^1.16.0",
-    "next": "16.2.6",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "react-hook-form": "^7.76.0",
-    "recharts": "^3.8.1",
-    "tailwind-merge": "^3.6.0"
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20.19.41",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.2.6",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
