@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { State } from "./model";
+import { matchesSearch } from "./search";
 import { sessionsOf } from "./training";
 import { plural } from "./format";
 
-export function ExercisePicker({ data, hidden, onPick, onClose }: {
+export function ExercisePicker({ data, present, onPick, onClose }: {
   data: State;
-  hidden: number[];
+  present: number[];
   onPick: (id: number) => void;
   onClose: () => void;
 }) {
@@ -14,7 +15,7 @@ export function ExercisePicker({ data, hidden, onPick, onClose }: {
   useEffect(() => dialog.current?.showModal(), []);
 
   const matches = data.exercises
-    .filter((exercise) => !hidden.includes(exercise.id) && exercise.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .filter((exercise) => matchesSearch(exercise.name, query.trim()))
     .map((exercise) => ({ exercise, times: sessionsOf(data, exercise.id).length }))
     .sort((a, b) => b.times - a.times);
 
@@ -34,7 +35,7 @@ export function ExercisePicker({ data, hidden, onPick, onClose }: {
         {matches.map(({ exercise, times }) => (
           <button key={exercise.id} class="line" onClick={() => onPick(exercise.id)}>
             <span>{exercise.name}</span>
-            <span class="value">{times ? plural(times, "session") : "New"}</span>
+            <span class="value">{present.includes(exercise.id) ? "In this workout" : times ? plural(times, "session") : "New"}</span>
           </button>
         ))}
         {!matches.length && <p>No exercise matches “{query}”.</p>}

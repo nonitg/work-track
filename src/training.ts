@@ -1,7 +1,6 @@
-import { addDays, weekdayName, weekdayOf, weekOf } from "./dates";
+import { weekdayName, weekdayOf, weekOf } from "./dates";
 import type { Day, Exercise, Lift, PlanItem, PlannedTemplate, SetEntry, State, Template } from "./model";
 
-export type Suggestion = { template: Template | null; reason: string };
 export type Row = { exercise: Exercise; item: PlanItem; logged: SetEntry[]; planned: boolean };
 export type Session = { date: string; sets: SetEntry[] };
 
@@ -31,34 +30,25 @@ export function lastDone(state: State, template: Template, before: string): stri
   return dates.filter((date) => date < before).sort().at(-1) ?? null;
 }
 
-function isHard(template: Template | null): boolean {
-  return !!template && template.focus !== "light" && template.focus !== "sport";
+export function plannedFor(state: State, date: string): PlannedTemplate | null {
+  return plannedTemplates(state).find((template) => template.weekday === weekdayOf(date)) ?? null;
 }
 
-export function suggest(state: State, date: string): Suggestion {
+export function missedLifting(state: State, date: string): PlannedTemplate[] {
   const week = weekOf(date);
-  const yesterday = findDay(state, addDays(date, -1));
-  const recovering = !!yesterday && isTrained(yesterday) && isHard(findTemplate(state, yesterday.template));
-  const plannedOn = (template: PlannedTemplate) => week[template.weekday - 1]!;
-  const isPlannedToday = (template: PlannedTemplate) => plannedOn(template) === date;
-
-  const due = plannedTemplates(state).filter((template) => {
-    const last = lastDone(state, template, date);
-    const isDue = plannedOn(template) <= date && plannedOn(template) >= template.startsOn;
-    return isDue && !(last && last >= week[0]!);
+  const trained = state.days.filter((day) => day.date >= week[0]! && day.date <= date && isTrained(day));
+  const done = new Set(trained.map((day) => day.template));
+  return plannedTemplates(state).filter((template) => {
+    const plannedOn = week[template.weekday - 1]!;
+    const isLifting = template.focus === "full" || template.focus === "upper";
+    return isLifting && plannedOn < date && plannedOn >= template.startsOn && !done.has(template.id);
   });
-  const hard = due.filter(isHard);
-  const easy = due.filter((template) => !isHard(template));
-
-  const pick = (recovering ? undefined : hard[0])
-    ?? easy.find(isPlannedToday) ?? easy[0] ?? hard.find(isPlannedToday) ?? null;
-  return { template: pick, reason: pick ? explain(pick, weekdayOf(date)) : nextUp(state, weekdayOf(date)) };
 }
 
-function explain(template: PlannedTemplate, today: number): string {
-  const day = weekdayName(template.weekday);
-  if (template.weekday === today) return "Planned for today";
-  return isHard(template) ? `Missed on ${day}` : `Left from ${day}`;
+export function describeDay(state: State, date: string): string {
+  const missed = missedLifting(state, date)[0];
+  const plan = plannedFor(state, date) ? "Planned for today" : nextUp(state, weekdayOf(date));
+  return missed ? `${plan}. Missed ${missed.name} on ${weekdayName(missed.weekday)}` : plan;
 }
 
 function nextUp(state: State, today: number): string {
@@ -117,7 +107,7 @@ export function nextExercise(rows: Row[], currentId: number): number | null {
   const partner = rows.find(
     (row) => row !== current && row.item.superset && row.item.superset === current.item.superset,
   );
-  if (partner && !isDone(partner) && partner.logged.length < current.logged.length) return partner.exercise.id;
+  if (partner && !isDone(partner) && partner.logged.length <= current.logged.length) return partner.exercise.id;
   if (!isDone(current)) return currentId;
   if (partner && !isDone(partner)) return partner.exercise.id;
   const following = [...rows.slice(index + 1), ...rows.slice(0, index)];

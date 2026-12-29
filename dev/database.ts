@@ -15,7 +15,12 @@ export async function createDatabase({ until, seed }: { until?: string; seed?: s
   return db;
 }
 
-export async function callSync(db: PGlite, ops: unknown[]) {
-  const { rows } = await db.query<{ result: any }>("select public.sync($1::jsonb) as result", [JSON.stringify(ops)]);
+export async function callFunction(db: PGlite, name: string, args: Record<string, unknown>) {
+  const names = Object.keys(args).map((arg, i) => `${arg} => $${i + 1}`);
+  const { rows } = await db.query<{ result: any }>(`select public.${name}(${names}) as result`, Object.values(args));
   return rows[0]!.result;
+}
+
+export function callSync(db: PGlite, ops: unknown[]) {
+  return callFunction(db, "sync", { ops });
 }

@@ -95,6 +95,28 @@ from (values
 join public.exercises e on e.name = v.exercise_name
 where ti.exercise_id = e.id;
 
+create table public.sync_marks (key text primary key, at bigint not null);
+alter table public.sync_marks enable row level security;
+
+create table public.sign_in_attempts (client text not null, at timestamptz not null default now());
+alter table public.sign_in_attempts enable row level security;
+revoke all on public.sync_marks, public.sign_in_attempts from anon, authenticated;
+grant select, insert, update, delete on public.sync_marks, public.sign_in_attempts to service_role;
+
+create function public.count_sign_in(client text)
+returns int
+language sql
+security invoker
+set search_path = ''
+as $$
+  delete from public.sign_in_attempts a where a.at < now() - interval '15 minutes';
+  insert into public.sign_in_attempts (client) values (count_sign_in.client);
+  select count(*)::int from public.sign_in_attempts a where a.client = count_sign_in.client;
+$$;
+
+revoke all on function public.count_sign_in(text) from public, anon, authenticated;
+grant execute on function public.count_sign_in(text) to service_role;
+
 create function public.sync(ops jsonb default '[]'::jsonb)
 returns jsonb
 language plpgsql
@@ -117,6 +139,11 @@ begin
       if op_date is null then
         raise exception 'Missing date';
       end if;
+
+      insert into public.sync_marks as mark (key, at)
+      values (concat_ws('/', op ->> 'kind', op_date, op ->> 'exercise', op ->> 'type'), (op ->> 'at')::bigint)
+      on conflict (key) do update set at = excluded.at where mark.at <= excluded.at;
+      continue when not found;
 
       case op ->> 'kind'
         when 'workout' then

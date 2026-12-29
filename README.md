@@ -16,18 +16,15 @@ Supabase Postgres: public.sync(ops) saves the changes and returns everything
 ```
 
 - **Every tap is local.** `src/store.ts` shows `server copy + outbox`. The network never blocks the screen.
-- **Changes are safe to repeat.** Each one replaces a value by natural key (day, exercise, set number), so retries cannot duplicate sets.
+- **Changes are safe to repeat.** Each one replaces a value by natural key (day, exercise, set number) and carries the time it was made. Retries cannot duplicate sets, and older changes cannot replace newer ones.
 - **The phone decides what day it is.** A training day runs from 4 am to 4 am local time (`src/dates.ts`). The server never computes dates.
 - **The plan lives in the database** (`templates`, `template_items`), including the weekday of each workout. There is no second copy in code.
 
 ## What to train today
 
-`suggest()` in `src/training.ts`, first match wins:
+Each weekday shows its own workout from the plan. Days without one are rest days. A lifting day missed earlier in the week is mentioned under the title and marked in the workout list. It never replaces the planned workout.
 
-1. The earliest main workout planned up to today and not done this week, unless it hits the same half of the body as yesterday
-2. The accessory day, once its weekday has come
-3. A later main workout from this week that does not repeat yesterday's half of the body
-4. Whatever is still overdue
+To change the routine, add a migration: set `weekday` to null on the old templates so past workouts keep their names, then insert new ones with `starts_on`. `tests/unit/routine.test.ts` lists the current routine line for line.
 
 ## Develop
 

@@ -130,6 +130,16 @@ function BodyWeight({ data }: { data: State }) {
   );
 }
 
+function SignOut() {
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <section>
+      <button class="button wide" onClick={async () => setProblem(await signOut())}>Sign out</button>
+      {problem && <p role="alert">{problem}</p>}
+    </section>
+  );
+}
+
 export function ProgressScreen() {
   const data = state.value!;
   return (
@@ -138,7 +148,7 @@ export function ProgressScreen() {
       <Sessions data={data} />
       <Lifts data={data} />
       <BodyWeight data={data} />
-      <button class="button wide" onClick={signOut}>Sign out</button>
+      <SignOut />
     </main>
   );
 }

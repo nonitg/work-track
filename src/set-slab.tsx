@@ -1,11 +1,17 @@
-import { useState } from "preact/hooks";
+import { signal } from "@preact/signals";
 import { formatNumber } from "./format";
 import type { SetEntry } from "./model";
 import { RestClock } from "./rest";
-import { Fields, Slab, type Field, type Tone } from "./slab";
+import { read } from "./store";
+import { Fields, Slab, SlabButton, type Field, type Tone } from "./slab";
 import type { Row } from "./training";
 
+type Draft = { slot: string; entry: SetEntry };
+
+const DRAFT_KEY = "work-track.v1.draft";
 const LIGHT_LOAD = 40;
+const MAX_LOAD = 1500;
+const MAX_AMOUNT = 999;
 const UNIT_LABEL = { reps: "reps", sec: "sec", min: "min", m: "m" };
 const UNIT_NAME = { reps: "reps", sec: "seconds", min: "minutes", m: "metres" };
 const UNIT_STEP = { reps: 1, sec: 5, min: 5, m: 5 };
@@ -19,6 +25,7 @@ function fieldsFor(row: Row, [lb, reps]: SetEntry): Field[] {
     display: String(reps ?? "–"),
     unit: UNIT_LABEL[unit] + (perSide ? " / side" : ""),
     step: UNIT_STEP[unit],
+    max: MAX_AMOUNT,
     whole: true,
   };
   if (unit === "sec" || unit === "min") return [amount];
@@ -29,7 +36,7 @@ function fieldsFor(row: Row, [lb, reps]: SetEntry): Field[] {
     display: lb == null ? "–" : lb === 0 ? "BW" : formatNumber(lb),
     unit: lb === 0 ? "bodyweight" : "lb",
     step: (lb ?? 0) < LIGHT_LOAD ? 2.5 : 5,
-    shortcut: { label: "Bodyweight", value: 0 },
+    max: MAX_LOAD,
   };
   return [load, amount];
 }
@@ -46,6 +53,7 @@ export function SetSlab({ row, tone, index, editing, entry, onDraft, onLog, onDe
   onCancel: () => void;
   onUndo: (() => void) | null;
 }) {
+  const fields = fieldsFor(row, entry);
   const remaining = row.item.sets - row.logged.length;
   const change = (id: string, value: number) => onDraft(id === "load" ? [value, entry[1]] : [entry[0], value]);
   const heading = editing ? `Edit set ${index + 1}` : remaining > 0 ? `Set ${index + 1} of ${row.item.sets}` : `Extra set ${index + 1}`;
@@ -66,30 +74,27 @@ export function SetSlab({ row, tone, index, editing, entry, onDraft, onLog, onDe
           </div>
         )}
       </div>
-      <Fields fields={fieldsFor(row, entry)} onChange={change}>
+      <Fields fields={fields} onChange={change}>
         {(openPad) => {
-          if (entry[0] == null) {
-            return <button class="button strong" onClick={() => openPad("load")}>Enter weight</button>;
-          }
-          if (!entry[1]) {
-            return <button class="button strong" onClick={() => openPad("amount")}>Enter {UNIT_NAME[row.exercise.unit]}</button>;
-          }
+          const missing = fields.find(({ id, value }) => (id === "load" ? value == null : !value));
+          const enter = missing && <SlabButton strong onClick={() => openPad(missing.id)}>Enter {missing.label}</SlabButton>;
           if (editing) {
             return (
               <>
-                <button class="button" onClick={onDelete}>Delete set</button>
-                <button class="button strong" onClick={() => onLog(1)}>Save set</button>
+                <SlabButton onClick={onDelete}>Delete set</SlabButton>
+                {enter ?? <SlabButton strong onClick={() => onLog(1)}>Save set</SlabButton>}
               </>
             );
           }
+          if (enter) return enter;
           return (
             <>
               {remaining > 1 && (
-                <button class="button" onClick={() => onLog(remaining)}>
+                <SlabButton onClick={() => onLog(remaining)}>
                   {row.logged.length ? `Log last ${remaining}` : `Log all ${remaining}`}
-                </button>
+                </SlabButton>
               )}
-              <button class="button strong" onClick={() => onLog(1)}>Log set {index + 1}</button>
+              <SlabButton strong onClick={() => onLog(1)}>Log set {index + 1}</SlabButton>
             </>
           );
         }}
@@ -98,7 +103,12 @@ export function SetSlab({ row, tone, index, editing, entry, onDraft, onLog, onDe
   );
 }
 
+const draft = signal(read<Draft>(DRAFT_KEY));
+
 export function useDraft(slot: string, initial: SetEntry): [SetEntry, (entry: SetEntry) => void] {
-  const [draft, setDraft] = useState<{ slot: string; entry: SetEntry } | null>(null);
-  return [draft?.slot === slot ? draft.entry : initial, (entry) => setDraft({ slot, entry })];
+  const entry = draft.value?.slot === slot ? draft.value.entry : initial;
+  return [entry, (next) => {
+    draft.value = { slot, entry: next };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft.value));
+  }];
 }

@@ -4,9 +4,8 @@ import { PlanScreen } from "./plan";
 import { ProgressScreen } from "./progress";
 import { route } from "./router";
 import { SignIn } from "./signin";
-import { pending, signedOut, state, status, today } from "./store";
+import { signedOut, state, status, today } from "./store";
 import { Train } from "./train";
-import { plural } from "./format";
 
 const TABS = [
   { label: "Train", href: "#/", screens: ["train"] },
@@ -31,11 +30,10 @@ function SyncNote() {
   const current = status.value;
   if (signedOut.value) return <a class="sync-note" href="#/signin">Sign in to sync</a>;
   if (current.kind !== "waiting" && current.kind !== "failed") return null;
-  const label = current.kind === "waiting" ? "Offline" : "Not synced";
-  const count = pending.value ? `, ${plural(pending.value, "change")} kept` : "";
+  const label = current.kind === "waiting" ? "Offline, saved here" : "Not synced";
   return (
     <button class="sync-note" onClick={() => setOpen(!open)} aria-expanded={open}>
-      {open ? current.message : label + count}
+      {open ? current.message : label}
     </button>
   );
 }

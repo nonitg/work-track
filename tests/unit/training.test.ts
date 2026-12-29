@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import { ago, trainingDay, weekOf } from "../../src/dates";
 import { formatSets } from "../../src/format";
 import { applyOp, type Day, type State, type Template } from "../../src/model";
-import { buildRows, isRecord, nextExercise, prefill, suggest } from "../../src/training";
+import { matchesSearch } from "../../src/search";
+import { buildRows, describeDay, isRecord, nextExercise, plannedFor, prefill } from "../../src/training";
 
 const item = (exercise: number, superset: string | null = null) => ({
   exercise, sets: 2, min: 8, max: 12, note: null, superset,
@@ -26,7 +27,6 @@ const trained = (date: string, id: number): Day => ({
 const stateWith = (days: Day[]): State => ({
   exercises, templates, days, weights: [], protein: [], cardio: [],
 });
-const suggested = (days: Day[], date: string) => suggest(stateWith(days), date).template?.name ?? null;
 
 test("an evening session belongs to that day, and past midnight still counts", () => {
   expect(trainingDay(new Date(2026, 7, 24, 22, 2))).toBe("2026-08-24");
@@ -41,38 +41,33 @@ test("weeks start on Monday", () => {
   expect(ago("2026-12-28", "2026-12-29")).toBe("yesterday");
 });
 
-test("a week on schedule suggests the planned day and rests on Thursday and Sunday", () => {
-  const days: Day[] = [];
-  for (const [date, id, name] of [
-    ["2026-08-24", 1, "Full A"],
-    ["2026-08-25", 2, "Cardio"],
-    ["2026-08-26", 3, "Full B"],
-    ["2026-08-28", 4, "Upper"],
-  ] as const) {
-    expect(suggested(days, date)).toBe(name);
-    days.push(trained(date, id));
-  }
-  expect(suggest(stateWith(days.slice(0, 3)), "2026-08-27")).toEqual({ template: null, reason: "Next is Upper on Friday" });
-  expect(suggested(days, "2026-08-29")).toBe("Sport");
-  const played = { ...stateWith(days), cardio: [{ date: "2026-08-29", type: "Badminton", minutes: 60 }] };
-  expect(suggest(played, "2026-08-30")).toEqual({ template: null, reason: "Next is Full A on Monday" });
-  expect(suggest(stateWith(days), "2026-08-30")).toMatchObject({ template: { name: "Sport" }, reason: "Left from Saturday" });
-  expect(suggested(days, "2026-08-31")).toBe("Full A");
+test("every weekday shows its own workout, with rest on Thursday and Sunday", () => {
+  const state = stateWith([]);
+  expect(weekOf("2026-08-24").map((date) => plannedFor(state, date)?.name ?? "Rest")).toEqual([
+    "Full A", "Cardio", "Full B", "Rest", "Upper", "Sport", "Rest",
+  ]);
 });
 
-test("a missed lifting day comes first, with an easy day in between", () => {
-  expect(suggest(stateWith([]), "2026-08-25")).toMatchObject({ template: { name: "Full A" }, reason: "Missed on Monday" });
-  const late = [trained("2026-08-25", 1)];
-  expect(suggested(late, "2026-08-26")).toBe("Cardio");
-  late.push(trained("2026-08-26", 2));
-  expect(suggested(late, "2026-08-27")).toBe("Full B");
-  late.push(trained("2026-08-27", 3));
-  expect(suggested(late, "2026-08-28")).toBe("Upper");
+test("a missed lifting day is mentioned until it is done", () => {
+  const monday = trained("2026-08-24", 1);
+  expect(describeDay(stateWith([monday]), "2026-08-25")).toBe("Planned for today");
+  expect(describeDay(stateWith([]), "2026-08-25")).toBe("Planned for today. Missed Full A on Monday");
+  expect(describeDay(stateWith([monday]), "2026-08-27")).toBe("Next is Upper on Friday. Missed Full B on Wednesday");
+  expect(describeDay(stateWith([monday, trained("2026-08-26", 3)]), "2026-08-27")).toBe("Next is Upper on Friday");
+  expect(describeDay(stateWith([]), "2026-08-24")).toBe("Planned for today");
 });
 
-test("days before a routine began are not counted as missed", () => {
+test("days before a routine began are not missed", () => {
   const started = { ...stateWith([]), templates: templates.map((t) => ({ ...t, startsOn: "2026-08-25" })) };
-  expect(suggest(started, "2026-08-25")).toMatchObject({ template: { name: "Cardio" }, reason: "Planned for today" });
+  expect(describeDay(started, "2026-08-25")).toBe("Planned for today");
+});
+
+test("exercise search forgives spacing and gym shorthand", () => {
+  expect(matchesSearch("Pull-ups", "pullup")).toBe(true);
+  expect(matchesSearch("Assisted pull-up", "pull up")).toBe(true);
+  expect(matchesSearch("Romanian deadlift", "rdl")).toBe(true);
+  expect(matchesSearch("Incline dumbbell press", "db press")).toBe(true);
+  expect(matchesSearch("Leg press", "row")).toBe(false);
 });
 
 test("prefill repeats last session, then follows what was just lifted", () => {
@@ -92,9 +87,9 @@ test("supersets alternate, then move on, then finish", () => {
     return nextExercise(buildRows(state, templates[0]!, state.days[0]), exercise);
   };
   expect(log(10, [[50, 10]])).toBe(11);
-  expect(log(11, [[30, 10]])).toBe(11);
-  expect(log(11, [[30, 10], [30, 10]])).toBe(10);
-  expect(log(10, [[50, 10], [50, 10]])).toBe(12);
+  expect(log(11, [[30, 10]])).toBe(10);
+  expect(log(10, [[50, 10], [50, 10]])).toBe(11);
+  expect(log(11, [[30, 10], [30, 10]])).toBe(12);
   expect(log(12, [[20, 10], [20, 10]])).toBeNull();
 });
 

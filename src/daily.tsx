@@ -3,7 +3,7 @@ import { shortDate } from "./dates";
 import { formatNumber } from "./format";
 import type { State } from "./model";
 import { PROTEIN_GOAL } from "./plan-notes";
-import { Fields, Slab } from "./slab";
+import { Fields, Slab, SlabButton } from "./slab";
 import { commit } from "./store";
 
 export type Panel = "weight" | "protein" | "sport";
@@ -53,14 +53,14 @@ function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
 function WeightPanel({ data, date, onClose }: { data: State; date: string; onClose: () => void }) {
   const latest = data.weights.findLast((row) => row.date <= date)?.kg ?? null;
   const [kg, setKg] = useState(latest);
-  const field = { id: "kg", label: "body weight", value: kg, display: kg == null ? "–" : kg.toFixed(1), unit: "kg", step: 0.1 };
+  const field = { id: "kg", label: "body weight", value: kg, display: kg == null ? "–" : formatNumber(kg), unit: "kg", step: 0.1, max: 300 };
   return (
     <Slab tone="plain" label="Weigh in">
       <PanelHead title="Weigh in" onClose={onClose} />
       <Fields fields={[field]} onChange={(_, value) => setKg(value)}>
         {(openPad) => (
-          <button
-            class="button strong"
+          <SlabButton
+            strong
             onClick={() => {
               if (!kg) return openPad("kg");
               commit({ kind: "weight", date, kg });
@@ -68,7 +68,7 @@ function WeightPanel({ data, date, onClose }: { data: State; date: string; onClo
             }}
           >
             {kg ? "Save weight" : "Enter weight"}
-          </button>
+          </SlabButton>
         )}
       </Fields>
     </Slab>
@@ -82,15 +82,15 @@ function ProteinPanel({ data, date, onClose }: { data: State; date: string; onCl
     commit({ kind: "protein", date, grams: next });
     onClose();
   };
-  const field = { id: "grams", label: "grams", value: grams, display: String(grams), unit: "g", step: 5, whole: true };
+  const field = { id: "grams", label: "grams", value: grams, display: String(grams), unit: "g", step: 5, max: 500, whole: true };
   return (
     <Slab tone="plain" label="Protein">
       <PanelHead title={`Protein, ${total} g so far`} onClose={onClose} />
       <Fields fields={[field]} onChange={(_, value) => setGrams(value)}>
         {() => (
           <>
-            {total > 0 && <button class="button" onClick={() => save(0)}>Reset to 0</button>}
-            <button class="button strong" onClick={() => save(total + grams)}>Add {grams} g</button>
+            {total > 0 && <SlabButton onClick={() => save(0)}>Reset to 0</SlabButton>}
+            <SlabButton strong disabled={!grams} onClick={() => save(total + grams)}>Add {grams} g</SlabButton>
           </>
         )}
       </Fields>
@@ -108,7 +108,7 @@ function SportPanel({ data, date, onClose }: { data: State; date: string; onClos
     commit({ kind: "cardio", date, type, minutes: value });
     onClose();
   };
-  const field = { id: "minutes", label: "minutes", value: minutes, display: String(minutes), unit: "min", step: 15, whole: true };
+  const field = { id: "minutes", label: "minutes", value: minutes, display: String(minutes), unit: "min", step: 15, max: 999, whole: true };
   return (
     <Slab tone="sport" label="Sport">
       <PanelHead title="Sport" onClose={onClose} />
@@ -120,8 +120,8 @@ function SportPanel({ data, date, onClose }: { data: State; date: string; onClos
       <Fields fields={[field]} onChange={(_, value) => setDraft(value)}>
         {() => (
           <>
-            {existing && <button class="button" onClick={() => save(0)}>Remove</button>}
-            <button class="button strong" disabled={!minutes} onClick={() => save(minutes)}>Save {type.toLowerCase()}</button>
+            {existing && <SlabButton onClick={() => save(0)}>Remove</SlabButton>}
+            <SlabButton strong disabled={!minutes} onClick={() => save(minutes)}>Save {type.toLowerCase()}</SlabButton>
           </>
         )}
       </Fields>

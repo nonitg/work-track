@@ -49,6 +49,8 @@ export type Op =
   | { kind: "protein"; date: string; grams: number }
   | { kind: "cardio"; date: string; type: string; minutes: number };
 
+export type StampedOp = Op & { at: number };
+
 export function keyOf(op: Op): string {
   const detail = op.kind === "sets" ? op.exercise : op.kind === "cardio" ? op.type : "";
   return `${op.kind}/${op.date}/${detail}`;

@@ -6,7 +6,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import type { Connect, Plugin } from "vite";
 import * as session from "../api/session.ts";
 import * as sync from "../api/sync.ts";
-import { callSync, createDatabase } from "./database.ts";
+import { callFunction, createDatabase } from "./database.ts";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
@@ -14,6 +14,8 @@ const ROUTES: Record<string, Record<string, Handler>> = {
   "/api/session": { ...session },
   "/api/sync": { ...sync },
 };
+
+const FUNCTION_PATH = /^\/rest\/v1\/rpc\/(sync|count_sign_in)$/;
 
 let database: Promise<PGlite> | undefined;
 let backend: Promise<void> | undefined;
@@ -31,12 +33,12 @@ async function resetDatabase() {
 }
 
 async function answerRpc(req: IncomingMessage, res: ServerResponse) {
-  if (req.method !== "POST" || req.url !== "/rest/v1/rpc/sync") {
+  const name = req.url?.match(FUNCTION_PATH)?.[1];
+  if (req.method !== "POST" || !name) {
     res.writeHead(404).end();
     return;
   }
-  const { ops } = (await json(req)) as { ops: unknown[] };
-  const result = await callSync(await openDatabase(), ops);
+  const result = await callFunction(await openDatabase(), name, (await json(req)) as Record<string, unknown>);
   res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(result));
 }
 

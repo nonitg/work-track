@@ -578,7 +578,7 @@ p {
 
 .stepper {
   display: grid;
-  grid-template-columns: 50px 1fr 50px;
+  grid-template-columns: minmax(36px, 50px) 1fr minmax(36px, 50px);
   align-items: center;
 }
 
@@ -594,8 +594,8 @@ p {
 .numeral {
   display: grid;
   justify-items: center;
-  min-width: 0;
   height: 62px;
+  padding: 0 4px;
   align-content: center;
 }
 
@@ -619,6 +619,11 @@ p {
 
 .typing [aria-pressed="true"] {
   background: var(--tint);
+}
+
+.typing .quiet {
+  min-height: 62px;
+  padding: 0 4px;
 }
 
 .actions {
@@ -674,6 +679,10 @@ p {
 .choices [aria-pressed="true"] {
   background: #fff;
   color: #17191c;
+}
+
+.summary .quiet {
+  padding-top: 0;
 }
 
 .summary dl {
@@ -937,6 +946,16 @@ input {
 .crash .strong {
   background: var(--ink);
   color: var(--floor);
+}
+
+@media (max-width: 350px) {
+  .numeral strong { font-size: 36px; }
+  .fields { gap: 10px; }
+}
+
+@media (max-height: 480px) {
+  .keys { grid-template-columns: repeat(6, 1fr); }
+  .keys button { height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
