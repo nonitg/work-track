@@ -1,8 +1,15 @@
-export type Unit = "reps" | "sec" | "m";
-export type Focus = "lower" | "upper" | "light";
+export type Unit = "reps" | "sec" | "min" | "m";
+export type Focus = "full" | "lower" | "upper" | "light" | "sport";
 export type SetEntry = [lb: number | null, reps: number | null];
 
-export type Exercise = { id: number; name: string; category: string; unit: Unit; perSide: boolean };
+export type Exercise = {
+  id: number;
+  name: string;
+  category: string;
+  unit: Unit;
+  perSide: boolean;
+  bodyweight: boolean;
+};
 export type PlanItem = {
   exercise: number;
   sets: number;
@@ -14,11 +21,14 @@ export type PlanItem = {
 export type Template = {
   id: number;
   name: string;
-  weekday: number;
+  weekday: number | null;
+  startsOn: string | null;
   focus: Focus;
   warmup: string | null;
+  note: string | null;
   items: PlanItem[];
 };
+export type PlannedTemplate = Template & { weekday: number; startsOn: string };
 export type Lift = { exercise: number; sets: SetEntry[] };
 export type Day = { date: string; template: number | null; warmup: boolean; lifts: Lift[] };
 export type Cardio = { date: string; type: string; minutes: number };
@@ -29,7 +39,6 @@ export type State = {
   days: Day[];
   weights: { date: string; kg: number }[];
   protein: { date: string; grams: number }[];
-  mobility: string[];
   cardio: Cardio[];
 };
 
@@ -38,7 +47,6 @@ export type Op =
   | { kind: "sets"; date: string; template: number | null; exercise: number; sets: SetEntry[] }
   | { kind: "weight"; date: string; kg: number }
   | { kind: "protein"; date: string; grams: number }
-  | { kind: "mobility"; date: string; done: boolean }
   | { kind: "cardio"; date: string; type: string; minutes: number };
 
 export function keyOf(op: Op): string {
@@ -74,10 +82,6 @@ export function applyOp(state: State, op: Op): State {
       return { ...state, weights: upsertByDate(state.weights, { date: op.date, kg: op.kg }) };
     case "protein":
       return { ...state, protein: upsertByDate(state.protein, { date: op.date, grams: op.grams }) };
-    case "mobility": {
-      const others = state.mobility.filter((date) => date !== op.date);
-      return { ...state, mobility: op.done ? [...others, op.date].sort() : others };
-    }
     case "cardio": {
       const others = state.cardio.filter((c) => c.date !== op.date || c.type !== op.type);
       const { date, type, minutes } = op;

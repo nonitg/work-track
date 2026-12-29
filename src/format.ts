@@ -1,6 +1,6 @@
 import type { Exercise, PlanItem, SetEntry, Unit } from "./model";
 
-const SUFFIX: Record<Unit, string> = { reps: "", sec: " s", m: " m" };
+const SUFFIX: Record<Unit, string> = { reps: "", sec: " s", min: " min", m: " m" };
 
 export function formatNumber(value: number): string {
   return String(Math.round(value * 100) / 100);
@@ -31,7 +31,8 @@ export function formatSets(sets: SetEntry[], unit: Unit): string {
 
 export function formatTarget(item: PlanItem, exercise: Exercise): string {
   const range = item.min === item.max ? `${item.min}` : `${item.min}–${item.max}`;
-  return `${item.sets} × ${range}${SUFFIX[exercise.unit]}${exercise.perSide ? " each side" : ""}`;
+  const sets = exercise.unit === "min" ? "" : `${item.sets} × `;
+  return `${sets}${range}${SUFFIX[exercise.unit]}${exercise.perSide ? " each side" : ""}`;
 }
 
 export function plural(count: number, noun: string): string {

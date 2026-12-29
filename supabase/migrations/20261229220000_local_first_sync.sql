@@ -38,13 +38,17 @@ create unique index workout_sets_natural_key on public.workout_sets (workout_id,
 create unique index cardio_log_date_type_key on public.cardio_log (date, type);
 
 alter table public.exercises
-  add column unit text not null default 'reps' check (unit in ('reps', 'sec', 'm'));
+  add column unit text not null default 'reps' check (unit in ('reps', 'sec', 'min', 'm')),
+  add column bodyweight boolean not null default false;
 update public.exercises set unit = 'sec' where category = 'core' or name like '%stretch';
 update public.exercises set unit = 'm' where category = 'carry';
+update public.exercises set bodyweight = true where name like '%plank';
 
 alter table public.templates
   add column weekday int check (weekday between 1 and 7),
-  add column focus text not null default 'upper' check (focus in ('lower', 'upper', 'light'));
+  add column focus text not null default 'upper' check (focus in ('full', 'lower', 'upper', 'light', 'sport')),
+  add column starts_on date,
+  add column note text;
 update public.templates t
 set weekday = v.weekday, focus = v.focus
 from (values
@@ -146,11 +150,6 @@ begin
           values (op_date, (op ->> 'grams')::int)
           on conflict (date) do update set protein_g = excluded.protein_g;
 
-        when 'mobility' then
-          insert into public.mobility_log (date, daily_mobility_done)
-          values (op_date, (op ->> 'done')::boolean)
-          on conflict (date) do update set daily_mobility_done = excluded.daily_mobility_done;
-
         when 'cardio' then
           delete from public.cardio_log where date = op_date and type = op ->> 'type';
           if (op ->> 'minutes')::int > 0 then
@@ -171,14 +170,16 @@ begin
     'state', jsonb_build_object(
       'exercises', (
         select coalesce(jsonb_agg(jsonb_build_object(
-          'id', id, 'name', name, 'category', category, 'unit', unit, 'perSide', not bilateral
+          'id', id, 'name', name, 'category', category, 'unit', unit, 'perSide', not bilateral, 'bodyweight', bodyweight
         ) order by name), '[]'::jsonb)
         from public.exercises
         where category not in ('cardio', 'mobility')
+          or id in (select exercise_id from public.template_items)
       ),
       'templates', (
         select coalesce(jsonb_agg(jsonb_build_object(
           'id', t.id, 'name', t.name, 'weekday', t.weekday, 'focus', t.focus, 'warmup', t.warmup,
+          'startsOn', t.starts_on, 'note', t.note,
           'items', (
             select coalesce(jsonb_agg(jsonb_build_object(
               'exercise', ti.exercise_id, 'sets', ti.target_sets,
@@ -188,9 +189,8 @@ begin
             from public.template_items ti
             where ti.template_id = t.id
           )
-        ) order by t.weekday), '[]'::jsonb)
+        ) order by t.weekday, t.id), '[]'::jsonb)
         from public.templates t
-        where t.weekday is not null
       ),
       'days', (
         select coalesce(jsonb_agg(jsonb_build_object(
@@ -215,11 +215,6 @@ begin
       'protein', (
         select coalesce(jsonb_agg(jsonb_build_object('date', date, 'grams', protein_g) order by date), '[]'::jsonb)
         from public.nutrition_log
-      ),
-      'mobility', (
-        select coalesce(jsonb_agg(date order by date), '[]'::jsonb)
-        from public.mobility_log
-        where daily_mobility_done
       ),
       'cardio', (
         select coalesce(jsonb_agg(jsonb_build_object('date', date, 'type', type, 'minutes', duration_min) order by date, id), '[]'::jsonb)

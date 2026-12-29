@@ -31,12 +31,11 @@ test("switching workout keeps one row per day", async () => {
   expect(state.days).toEqual([{ date: day, template: 3, warmup: true, lifts: [] }]);
 });
 
-test("stores weight, protein, mobility and sport", async () => {
+test("stores weight, protein and sport", async () => {
   const { state } = await callSync(db, [
     { kind: "weight", date: day, kg: 61.2 },
     { kind: "protein", date: day, grams: 60 },
     { kind: "protein", date: day, grams: 90 },
-    { kind: "mobility", date: day, done: true },
     { kind: "cardio", date: day, type: "Badminton", minutes: 60 },
     { kind: "cardio", date: day, type: "Badminton", minutes: 75 },
     { kind: "cardio", date: day, type: "Ruck", minutes: 45 },
@@ -44,7 +43,6 @@ test("stores weight, protein, mobility and sport", async () => {
   ]);
   expect(state.weights).toEqual([{ date: day, kg: 61.2 }]);
   expect(state.protein).toEqual([{ date: day, grams: 90 }]);
-  expect(state.mobility).toEqual([day]);
   expect(state.cardio).toEqual([{ date: day, type: "Badminton", minutes: 75 }]);
 });
 

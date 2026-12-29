@@ -3,51 +3,48 @@ select ((now() at time zone 'America/Los_Angeles') - interval '4 hours')::date a
 
 create temp table seed_loads (exercise, start_lb, step_lb) as
 values
-  ('Back squat', 135, 10),
-  ('Romanian deadlift', 115, 10),
-  ('Standing calf raise', 90, 10),
-  ('Tibialis raise', 20, 5),
+  ('Broad jumps', 0, 0),
+  ('Barbell bench press', 105, 5),
+  ('Leg press', 180, 20),
+  ('Pull-ups', 0, 0),
   ('Seated leg curl', 80, 5),
-  ('Hip abduction machine', 100, 10),
-  ('Plank', 0, 0),
-  ('Bench press', 105, 5),
-  ('Chest-supported row', 70, 5),
-  ('Assisted pull-up', 50, -5),
-  ('Seated dumbbell shoulder press', 30, 5),
-  ('Straight-arm pulldown', 40, 5),
+  ('Standing calf raise', 90, 10),
   ('Cable lateral raise', 10, 0),
-  ('Preacher curl', 45, 5),
-  ('Triceps rope pressdown', 40, 5),
-  ('Incline dumbbell curl', 15, 5),
-  ('Overhead triceps extension', 35, 5),
-  ('Rear-delt fly', 50, 5),
-  ('Hammer curl', 20, 5),
-  ('Wrist curl', 25, 5),
-  ('Reverse wrist curl', 15, 0),
-  ('Trap-bar deadlift', 165, 10),
-  ('Bulgarian split squat', 25, 5),
-  ('Step-down', 10, 5),
-  ('Seated calf raise', 70, 10),
-  ('Leg extension', 80, 10),
+  ('Reverse pec deck', 50, 5),
+  ('Incline treadmill walk or cycling', 0, 0),
+  ('Knee-to-wall ankle mobility', 0, 0),
+  ('Tibialis raises', 20, 5),
+  ('Bird dogs', 0, 0),
   ('Side plank', 0, 0),
-  ('Farmer carry', 50, 5),
-  ('Overhead press', 65, 5),
-  ('Lat pulldown', 90, 5),
-  ('Single-arm dumbbell row', 45, 5),
+  ('Machine abdominal crunch', 60, 10),
+  ('Wrist curls', 25, 5),
+  ('Reverse wrist curls', 15, 0),
+  ('Lateral bounds', 0, 0),
+  ('Supported split squat', 25, 5),
+  ('Chest-supported machine row', 70, 5),
+  ('Light paused bench press', 85, 5),
+  ('Glute-drive machine', 120, 10),
+  ('Seated calf raise', 70, 10),
+  ('Preacher curl', 45, 5),
+  ('Rope triceps pressdown', 40, 5),
   ('Incline dumbbell press', 35, 5),
-  ('Back extension', 25, 10),
-  ('Barbell shrug', 115, 10),
-  ('Face pull', 35, 5);
+  ('Seated cable row', 80, 5),
+  ('Lat pulldown', 90, 5),
+  ('Machine shoulder press', 50, 5),
+  ('Hammer curl', 20, 5),
+  ('Overhead cable triceps extension', 35, 5);
+
+update public.templates set starts_on = '2026-01-01' where weekday is not null;
 
 create temp table seed_sessions as
 select d.day::date as date, (d.day::date - (today - 42)) / 7 as week, t.id as template_id
 from seed_clock
 cross join generate_series(today - 42, today - 1, interval '1 day') as d(day)
 join public.templates t on t.weekday = extract(isodow from d.day)
-where ((d.day::date - (today - 42)) / 7, t.name) not in ((1, 'Accessory'), (2, 'Lower B'), (4, 'Upper B'));
+where t.focus <> 'sport' and ((d.day::date - (today - 42)) / 7, t.name) not in ((1, 'Full Body B'), (4, 'Upper-body emphasis'));
 
-insert into public.workouts (date, template_id, warmup_done)
-select date, template_id, week <> 3
+insert into public.workouts (date, template_id)
+select date, template_id
 from seed_sessions
 order by date;
 

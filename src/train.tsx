@@ -9,8 +9,8 @@ import { SetSlab, useDraft } from "./set-slab";
 import { Slab, type Tone } from "./slab";
 import { commit, state, today } from "./store";
 import {
-  buildRows, findDay, findTemplate, isDone, isRecord, isTrained, lastDone, nextExercise, prefill,
-  sessionsOf, setCount, suggest, volumeOf, type Row,
+  buildRows, findDay, findTemplate, isDone, isRecord, isTrained, lastDone, nextExercise,
+  plannedTemplates, prefill, sessionsOf, setCount, suggest, volumeOf, type Row,
 } from "./training";
 
 const FREESTYLE = "Freestyle";
@@ -27,7 +27,7 @@ function upcomingTone(data: State, date: string): Tone | null {
     const day = findDay(data, date);
     return (day ? findTemplate(data, day.template) : suggest(data, date).template)?.focus ?? null;
   }
-  return data.templates.find((template) => template.weekday === weekdayOf(date))?.focus ?? null;
+  return plannedTemplates(data).find((template) => template.weekday === weekdayOf(date))?.focus ?? null;
 }
 
 function WeekStrip({ data, selected }: { data: State; selected: string }) {
@@ -66,7 +66,7 @@ function subtitle(data: State, date: string, day: Day | undefined, template: Tem
     const volume = Math.round(volumeOf(day.lifts));
     return `${plural(setCount(day.lifts), "set")}${volume ? `, ${volume.toLocaleString("en")} lb lifted` : ""}`;
   }
-  const last = template && lastDone(data, template.id, date);
+  const last = template && lastDone(data, template, date);
   const history = last ? `Last done ${ago(last, date)}` : template ? "First time" : null;
   return [reason, history].filter(Boolean).join(". ");
 }
@@ -79,8 +79,8 @@ function WorkoutChooser({ data, date, current, onPick }: {
 }) {
   return (
     <div class="chooser" role="group" aria-label="Choose workout">
-      {data.templates.map((template) => {
-        const last = lastDone(data, template.id, date);
+      {plannedTemplates(data).map((template) => {
+        const last = lastDone(data, template, date);
         return (
           <button key={template.id} class="line" aria-pressed={template.id === current} onClick={() => onPick(template.id)}>
             <span class={`disc plate-${template.focus}`} aria-hidden="true">{weekdayName(template.weekday).slice(0, 2)}</span>
@@ -251,7 +251,7 @@ export function Train({ date }: { date: string }) {
   const [added, setAdded] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>();
   const [editing, setEditing] = useState<number | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [openedPanel, setPanel] = useState<Panel | null>();
   const [choosing, setChoosing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [freshLift, setFreshLift] = useState<number | null>(null);
@@ -265,8 +265,10 @@ export function Train({ date }: { date: string }) {
   const initial: SetEntry = !active ? [null, null] : active.logged[index] ?? prefill(active, last, index);
   const [entry, setEntry] = useDraft(`${activeId}/${index}/${editing}`, initial);
 
+  const wantsSport = template?.focus === "sport" && !data.cardio.some((row) => row.date === date);
+  const panel = openedPanel === undefined && wantsSport ? "sport" : openedPanel;
   const tone: Tone = template?.focus ?? "plain";
-  const name = template?.name ?? (day ? FREESTYLE : isToday ? "Week done" : "Rest day");
+  const name = template?.name ?? (day ? FREESTYLE : "Rest day");
   const mustChoose = !day && !template;
   const plan = template?.id ?? null;
 
@@ -303,7 +305,8 @@ export function Train({ date }: { date: string }) {
   function choose(id: number | null) {
     commit({ kind: "workout", date, template: id, warmup: day?.warmup ?? false });
     setChoosing(false);
-    open(null);
+    setEditing(null);
+    setPanel(undefined);
     setPicked(undefined);
   }
 
@@ -326,6 +329,7 @@ export function Train({ date }: { date: string }) {
             </button>
           )}
           <p>{subtitle(data, date, day, template, idea?.reason ?? null)}</p>
+          {template?.note && <p>{template.note}</p>}
         </div>
         {(choosing || mustChoose) && <WorkoutChooser data={data} date={date} current={chosen} onPick={choose} />}
 

@@ -1,23 +1,24 @@
 import { weekdayName, weekdayOf } from "./dates";
 import { formatTarget } from "./format";
-import type { State, Template } from "./model";
+import type { PlannedTemplate, State } from "./model";
 import { NOTES, type Note } from "./plan-notes";
 import { state, today } from "./store";
-import { buildRows } from "./training";
+import { buildRows, plannedSets, plannedTemplates } from "./training";
 
-const REST_DAYS: Record<number, string> = { 6: "Sport or rest", 7: "Rest" };
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
-function TemplateDay({ data, template, open }: { data: State; template: Template; open: boolean }) {
+function TemplateDay({ data, template, open }: { data: State; template: PlannedTemplate; open: boolean }) {
   const rows = buildRows(data, template, undefined);
-  const sets = rows.reduce((sum, row) => sum + row.item.sets, 0);
+  const sets = plannedSets(rows);
   return (
     <details open={open}>
       <summary class="line">
         <span class={`disc plate-${template.focus}`} aria-hidden="true">{weekdayName(template.weekday).slice(0, 2)}</span>
         <span class="grow">{template.name}</span>
-        <span class="value">{sets} sets</span>
+        {sets > 0 && <span class="value">{sets} sets</span>}
       </summary>
       <div class="plan-day">
+        {template.note && <p>{template.note}</p>}
         {rows.map(({ exercise, item }) => (
           <div key={exercise.id} class="plan-lift">
             <a href={`#/lift/${exercise.id}`}>
@@ -49,22 +50,27 @@ function NoteBlock({ title, intro, rows, points }: Note) {
   );
 }
 
+function RestDay({ weekday }: { weekday: number }) {
+  return (
+    <div class="line">
+      <span class="disc" aria-hidden="true">{weekdayName(weekday).slice(0, 2)}</span>
+      <span class="grow">Rest</span>
+    </div>
+  );
+}
+
 export function PlanScreen() {
   const data = state.value!;
-  const weekday = weekdayOf(today.value);
+  const planned = plannedTemplates(data);
   return (
     <main>
       <section>
         <h2>Week</h2>
-        {data.templates.map((template) => (
-          <TemplateDay key={template.id} data={data} template={template} open={template.weekday === weekday} />
-        ))}
-        {Object.entries(REST_DAYS).map(([day, label]) => (
-          <div key={day} class="line">
-            <span class="disc">{weekdayName(Number(day)).slice(0, 2)}</span>
-            <span class="grow">{label}</span>
-          </div>
-        ))}
+        {WEEKDAYS.map((weekday) => {
+          const template = planned.find((candidate) => candidate.weekday === weekday);
+          if (!template) return <RestDay key={weekday} weekday={weekday} />;
+          return <TemplateDay key={weekday} data={data} template={template} open={weekday === weekdayOf(today.value)} />;
+        })}
       </section>
       <section>
         <h2>Around the lifting</h2>

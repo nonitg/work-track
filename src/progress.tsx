@@ -12,9 +12,9 @@ const WEEKS = 18;
 const RECENT_DAYS = 28;
 const SHORT_LIST = 6;
 const LEGEND = [
-  { tone: "lower", label: "Lower" },
+  { tone: "full", label: "Full" },
   { tone: "upper", label: "Upper" },
-  { tone: "light", label: "Accessory" },
+  { tone: "light", label: "Light" },
   { tone: "sport", label: "Sport" },
 ] as const;
 

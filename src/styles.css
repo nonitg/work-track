@@ -13,7 +13,7 @@
   --rule: light-dark(#d3d7d4, #3b4048);
   --ink: light-dark(#17191c, #f3f4f2);
   --dim: light-dark(#565d64, #a9afb7);
-  --lower: light-dark(#c8102e, #d92341);
+  --full: light-dark(#c8102e, #d92341);
   --upper: light-dark(#0b5fbf, #2273d6);
   --light: #d69a00;
   --sport: light-dark(#12824c, #1a8a56);
@@ -84,14 +84,15 @@ ul {
   outline-offset: 2px;
 }
 
-.plate-lower { --plate: var(--lower); --on-plate: #fff; }
+.plate-full, .plate-lower { --plate: var(--full); --on-plate: #fff; }
 .plate-upper { --plate: var(--upper); --on-plate: #fff; }
 .plate-light { --plate: var(--light); --on-plate: #17191c; }
 .plate-sport { --plate: var(--sport); --on-plate: #fff; }
 .plate-plain { --plate: var(--plain); --on-plate: #fff; }
-.tone-lower { --tone: var(--lower); --on-tone: #fff; }
+.tone-full, .tone-lower { --tone: var(--full); --on-tone: #fff; }
 .tone-upper { --tone: var(--upper); --on-tone: #fff; }
 .tone-light { --tone: var(--light); --on-tone: #17191c; }
+.tone-sport { --tone: var(--sport); --on-tone: #fff; }
 .tone-plain { --tone: var(--plain); --on-tone: #fff; }
 
 .masthead {
@@ -249,9 +250,10 @@ p {
 }
 
 .ring { box-shadow: inset 0 0 0 3px var(--plate); color: var(--ink); }
-.ring-lower { --plate: var(--lower); background: none; }
+.ring-full { --plate: var(--full); background: none; }
 .ring-upper { --plate: var(--upper); background: none; }
 .ring-light { --plate: var(--light); background: none; }
+.ring-sport { --plate: var(--sport); background: none; }
 
 .line {
   display: flex;

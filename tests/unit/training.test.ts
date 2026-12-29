@@ -8,23 +8,23 @@ const item = (exercise: number, superset: string | null = null) => ({
   exercise, sets: 2, min: 8, max: 12, note: null, superset,
 });
 const template = (id: number, name: string, weekday: number, focus: Template["focus"]): Template => ({
-  id, name, weekday, focus, warmup: null, items: [item(id * 10, "A"), item(id * 10 + 1, "A"), item(id * 10 + 2)],
+  id, name, weekday, focus, startsOn: "2026-01-01", warmup: null, note: null, items: [item(id * 10, "A"), item(id * 10 + 1, "A"), item(id * 10 + 2)],
 });
 const templates = [
-  template(1, "Lower A", 1, "lower"),
-  template(2, "Upper A", 2, "upper"),
-  template(5, "Accessory", 3, "light"),
-  template(3, "Lower B", 4, "lower"),
-  template(4, "Upper B", 5, "upper"),
+  template(1, "Full A", 1, "full"),
+  template(2, "Cardio", 2, "light"),
+  template(3, "Full B", 3, "full"),
+  template(4, "Upper", 5, "upper"),
+  template(5, "Sport", 6, "sport"),
 ];
 const exercises = templates
   .flatMap((t) => t.items)
-  .map(({ exercise }) => ({ id: exercise, name: `E${exercise}`, category: "x", unit: "reps" as const, perSide: false }));
+  .map(({ exercise }) => ({ id: exercise, name: `E${exercise}`, category: "x", unit: "reps" as const, perSide: false, bodyweight: false }));
 const trained = (date: string, id: number): Day => ({
   date, template: id, warmup: false, lifts: [{ exercise: id * 10, sets: [[100, 8]] }],
 });
 const stateWith = (days: Day[]): State => ({
-  exercises, templates, days, weights: [], protein: [], mobility: [], cardio: [],
+  exercises, templates, days, weights: [], protein: [], cardio: [],
 });
 const suggested = (days: Day[], date: string) => suggest(stateWith(days), date).template?.name ?? null;
 
@@ -41,40 +41,45 @@ test("weeks start on Monday", () => {
   expect(ago("2026-12-28", "2026-12-29")).toBe("yesterday");
 });
 
-test("a week done on schedule suggests exactly the planned day", () => {
-  const week: [string, number, string][] = [
-    ["2026-08-24", 1, "Lower A"],
-    ["2026-08-25", 2, "Upper A"],
-    ["2026-08-26", 5, "Accessory"],
-    ["2026-08-27", 3, "Lower B"],
-    ["2026-08-28", 4, "Upper B"],
-  ];
+test("a week on schedule suggests the planned day and rests on Thursday and Sunday", () => {
   const days: Day[] = [];
-  for (const [date, id, name] of week) {
+  for (const [date, id, name] of [
+    ["2026-08-24", 1, "Full A"],
+    ["2026-08-25", 2, "Cardio"],
+    ["2026-08-26", 3, "Full B"],
+    ["2026-08-28", 4, "Upper"],
+  ] as const) {
     expect(suggested(days, date)).toBe(name);
     days.push(trained(date, id));
   }
-  expect(suggested(days, "2026-08-29")).toBeNull();
-  expect(suggested(days, "2026-08-31")).toBe("Lower A");
+  expect(suggest(stateWith(days.slice(0, 3)), "2026-08-27")).toEqual({ template: null, reason: "Next is Upper on Friday" });
+  expect(suggested(days, "2026-08-29")).toBe("Sport");
+  const played = { ...stateWith(days), cardio: [{ date: "2026-08-29", type: "Badminton", minutes: 60 }] };
+  expect(suggest(played, "2026-08-30")).toEqual({ template: null, reason: "Next is Full A on Monday" });
+  expect(suggest(stateWith(days), "2026-08-30")).toMatchObject({ template: { name: "Sport" }, reason: "Left from Saturday" });
+  expect(suggested(days, "2026-08-31")).toBe("Full A");
 });
 
-test("a missed main lift comes first, and the light day gives way", () => {
-  expect(suggest(stateWith([trained("2026-12-28", 5)]), "2026-12-29")).toMatchObject({
-    template: { name: "Lower A" },
-    reason: "Missed on Monday",
-  });
-  expect(suggested([trained("2026-08-24", 1)], "2026-08-26")).toBe("Upper A");
+test("a missed lifting day comes first, with an easy day in between", () => {
+  expect(suggest(stateWith([]), "2026-08-25")).toMatchObject({ template: { name: "Full A" }, reason: "Missed on Monday" });
+  const late = [trained("2026-08-25", 1)];
+  expect(suggested(late, "2026-08-26")).toBe("Cardio");
+  late.push(trained("2026-08-26", 2));
+  expect(suggested(late, "2026-08-27")).toBe("Full B");
+  late.push(trained("2026-08-27", 3));
+  expect(suggested(late, "2026-08-28")).toBe("Upper");
 });
 
-test("never suggests legs the day after legs", () => {
-  expect(suggested([trained("2026-08-25", 2), trained("2026-08-26", 1)], "2026-08-27")).toBe("Accessory");
-  expect(suggested([trained("2026-08-26", 1)], "2026-08-27")).toBe("Upper A");
+test("days before a routine began are not counted as missed", () => {
+  const started = { ...stateWith([]), templates: templates.map((t) => ({ ...t, startsOn: "2026-08-25" })) };
+  expect(suggest(started, "2026-08-25")).toMatchObject({ template: { name: "Cardio" }, reason: "Planned for today" });
 });
 
 test("prefill repeats last session, then follows what was just lifted", () => {
   const row = buildRows(stateWith([]), templates[0]!, undefined)[0]!;
   const last = { date: "2026-08-24", sets: [[100, 8], [100, 7]] as [number, number][] };
   expect(prefill(row, undefined, 0)).toEqual([null, 8]);
+  expect(prefill({ ...row, exercise: { ...row.exercise, bodyweight: true } }, undefined, 0)).toEqual([0, 8]);
   expect(prefill(row, last, 0)).toEqual([100, 8]);
   expect(prefill({ ...row, logged: [[100, 8]] }, last, 1)).toEqual([100, 7]);
   expect(prefill({ ...row, logged: [[105, 8]] }, last, 1)).toEqual([105, 8]);

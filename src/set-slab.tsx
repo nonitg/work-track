@@ -6,9 +6,9 @@ import { Fields, Slab, type Field, type Tone } from "./slab";
 import type { Row } from "./training";
 
 const LIGHT_LOAD = 40;
-const UNIT_LABEL = { reps: "reps", sec: "sec", m: "m" };
-const UNIT_NAME = { reps: "reps", sec: "seconds", m: "metres" };
-const UNIT_STEP = { reps: 1, sec: 5, m: 5 };
+const UNIT_LABEL = { reps: "reps", sec: "sec", min: "min", m: "m" };
+const UNIT_NAME = { reps: "reps", sec: "seconds", min: "minutes", m: "metres" };
+const UNIT_STEP = { reps: 1, sec: 5, min: 5, m: 5 };
 
 function fieldsFor(row: Row, [lb, reps]: SetEntry): Field[] {
   const { unit, perSide } = row.exercise;
@@ -21,7 +21,7 @@ function fieldsFor(row: Row, [lb, reps]: SetEntry): Field[] {
     step: UNIT_STEP[unit],
     whole: true,
   };
-  if (unit === "sec") return [amount];
+  if (unit === "sec" || unit === "min") return [amount];
   const load: Field = {
     id: "load",
     label: "weight",

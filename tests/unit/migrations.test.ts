@@ -4,21 +4,6 @@ import { callSync, createDatabase } from "../../dev/database";
 
 const LOCAL_FIRST = "20261229220000_local_first_sync.sql";
 
-test("replays every migration and returns the weekly plan", async () => {
-  const db = await createDatabase();
-  const { state } = await callSync(db, []);
-  expect(state.templates.map((t: any) => [t.weekday, t.name, t.focus, t.items.length])).toEqual([
-    [1, "Lower A", "lower", 7],
-    [2, "Upper A", "upper", 6],
-    [3, "Accessory", "light", 9],
-    [4, "Lower B", "lower", 8],
-    [5, "Upper B", "upper", 7],
-  ]);
-  const accessory = state.templates[2];
-  expect(accessory.items.map((i: any) => i.superset)).toEqual(["A", "A", "B", "B", "C", "C", null, "D", "D"]);
-  expect(JSON.stringify(accessory)).not.toMatch(/Superset [A-E]/);
-});
-
 test("cleanup drops half-typed duplicates, fixes UTC dates, and keeps a backup", async () => {
   const db = await createDatabase({ until: LOCAL_FIRST });
   await db.exec(`

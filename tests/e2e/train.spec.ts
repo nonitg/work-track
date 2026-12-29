@@ -34,21 +34,21 @@ test("a wrong passcode explains itself", async ({ page }) => {
 });
 
 test("typing a weight and logging every set saves once and moves on", async ({ page }) => {
-  await useWorkout(page, "Lower A");
+  await useWorkout(page, "Full Body A");
   await typeWeight(page, "135");
   await slab(page).getByRole("button", { name: "Log all 3" }).click();
-  await expect(slab(page)).toContainText("Romanian deadlift");
-  await expect(page.getByRole("button", { name: /^Back squat 135 × / })).toBeVisible();
+  await expect(slab(page)).toContainText("Leg press");
+  await expect(page.getByRole("button", { name: /^Barbell bench press 135 × / })).toBeVisible();
   await expect(page.getByRole("img", { name: "3 of 3 sets" })).toBeVisible();
 
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole("img", { name: "3 of 3 sets" })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /^Back squat 135 × / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Barbell bench press 135 × / })).toBeVisible();
 });
 
 test("undo, edit and delete correct a mistake", async ({ page }) => {
-  await useWorkout(page, "Lower A");
+  await useWorkout(page, "Full Body A");
   await typeWeight(page, "100");
   await slab(page).getByRole("button", { name: "Log all 3" }).click();
   await slab(page).getByRole("button", { name: "Undo" }).click();
@@ -66,15 +66,19 @@ test("undo, edit and delete correct a mistake", async ({ page }) => {
   await expect(slab(page)).toContainText("Set 2 of 3");
 });
 
-test("supersets alternate between partners", async ({ page }) => {
-  await useWorkout(page, "Accessory");
-  await expect(slab(page)).toContainText("Preacher curl");
+test("a cardio block is one tap and Saturday opens on sport", async ({ page }) => {
+  await useWorkout(page, "Cardio, core, mobility and forearms");
+  await expect(slab(page)).toContainText("30min");
   await slab(page).getByRole("button", { name: "Log set 1" }).click();
-  await expect(slab(page)).toContainText("Triceps rope pressdown");
+  await expect(slab(page)).toContainText("Knee-to-wall ankle mobility");
+  await page.goto("/#/day/2026-01-17");
+  await page.getByRole("button", { name: /^Athleticism/ }).click();
+  await page.getByRole("button", { name: "Save badminton" }).click();
+  await expect(page.getByRole("button", { name: "Sport Badminton 60 min" })).toBeVisible();
 });
 
 test("sets logged without signal reach the server later", async ({ page, context }) => {
-  await useWorkout(page, "Lower A");
+  await useWorkout(page, "Full Body A");
   await context.setOffline(true);
   await typeWeight(page, "140");
   await slab(page).getByRole("button", { name: "Log set 1" }).click();
@@ -92,13 +96,13 @@ test("sets logged without signal reach the server later", async ({ page, context
 test("a past day can be corrected", async ({ page }) => {
   await page.goto("/#/day/2026-01-14");
   await expect(page.getByText("Wednesday 14 Jan")).toBeVisible();
-  await page.getByRole("button", { name: /^Lower A/ }).click();
+  await page.getByRole("button", { name: /^Full Body A/ }).click();
   await typeWeight(page, "95");
   await slab(page).getByRole("button", { name: "Log all 3" }).click();
   await expect(page.getByText(/^3 sets/)).toBeVisible();
 });
 
-test("weight, protein, sport and mobility are logged for the day", async ({ page }) => {
+test("weight, protein and sport are logged for the day", async ({ page }) => {
   await page.getByRole("button", { name: /^Weigh in/ }).click();
   await page.getByRole("button", { name: "More body weight" }).click();
   await page.getByRole("button", { name: "Save weight" }).click();
@@ -108,19 +112,16 @@ test("weight, protein, sport and mobility are logged for the day", async ({ page
   await page.getByRole("button", { name: "Add 30 g" }).click();
   await expect(page.getByRole("button", { name: "Protein 30 of 115 g" })).toBeVisible();
 
-  await page.getByRole("button", { name: /^Sport or ruck/ }).click();
+  await page.getByRole("button", { name: /^Sport/ }).click();
   await page.getByRole("button", { name: "Badminton" }).click();
   await page.getByRole("button", { name: "Save badminton" }).click();
-  await expect(page.getByRole("button", { name: "Sport or ruck Badminton 60 min" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Ankle mobility" }).click();
-  await expect(page.getByRole("button", { name: "Ankle mobility" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Sport Badminton 60 min" })).toBeVisible();
 });
 
 test("progress and plan open from the tabs", async ({ page }) => {
   await page.getByRole("link", { name: "Progress" }).click();
   await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
   await page.getByRole("link", { name: "Plan" }).click();
-  await page.getByText("Upper B", { exact: true }).click();
-  await expect(page.getByText("Overhead press")).toBeVisible();
+  await page.getByText("Upper-body emphasis", { exact: true }).click();
+  await expect(page.getByText("Seated cable row")).toBeVisible();
 });

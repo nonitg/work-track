@@ -8,7 +8,7 @@ import { commit } from "./store";
 
 export type Panel = "weight" | "protein" | "sport";
 
-const SPORTS = ["Ruck", "Badminton", "Pickleball", "Basketball", "Hike", "Walk"];
+const SPORTS = ["Badminton", "Rock climbing", "Pickleball", "Basketball", "Hike", "Walk"];
 
 const proteinOn = (data: State, date: string) => data.protein.find((row) => row.date === date)?.grams ?? 0;
 
@@ -19,7 +19,6 @@ export function DailyRows({ data, date, isToday, onOpen }: {
   onOpen: (panel: Panel) => void;
 }) {
   const weight = data.weights.findLast((row) => row.date <= date);
-  const moved = data.mobility.includes(date);
   const sports = data.cardio.filter((row) => row.date === date);
   return (
     <section class="daily">
@@ -35,12 +34,8 @@ export function DailyRows({ data, date, isToday, onOpen }: {
         <span class="value">{proteinOn(data, date)} of {PROTEIN_GOAL} g</span>
       </button>
       <button class="line" onClick={() => onOpen("sport")}>
-        <span>Sport or ruck</span>
+        <span>Sport</span>
         <span class="value">{sports.length ? sports.map((row) => `${row.type} ${row.minutes} min`).join(", ") : "Add"}</span>
-      </button>
-      <button class="line" aria-pressed={moved} onClick={() => commit({ kind: "mobility", date, done: !moved })}>
-        <span>Ankle mobility</span>
-        <span class={moved ? "check on" : "check"} />
       </button>
     </section>
   );
@@ -115,8 +110,8 @@ function SportPanel({ data, date, onClose }: { data: State; date: string; onClos
   };
   const field = { id: "minutes", label: "minutes", value: minutes, display: String(minutes), unit: "min", step: 15, whole: true };
   return (
-    <Slab tone="sport" label="Sport or ruck">
-      <PanelHead title="Sport or ruck" onClose={onClose} />
+    <Slab tone="sport" label="Sport">
+      <PanelHead title="Sport" onClose={onClose} />
       <div class="choices" role="group" aria-label="Activity">
         {SPORTS.map((name) => (
           <button key={name} aria-pressed={name === type} onClick={() => { setType(name); setDraft(null); }}>{name}</button>
