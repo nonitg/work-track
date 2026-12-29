@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { readFile } from "node:fs/promises";
 import { callSync, createDatabase } from "../../dev/database";
 
-const LOCAL_FIRST = "20261229220000_local_first_sync.sql";
+const LOCAL_FIRST = "20261229233158_local_first_sync.sql";
 
 test("cleanup drops half-typed duplicates, fixes UTC dates, and keeps a backup", async () => {
   const db = await createDatabase({ until: LOCAL_FIRST });
